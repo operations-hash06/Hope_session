@@ -91,10 +91,16 @@ const vars = [
 
 console.log(`\nSaving ${vars.length} variables to Vercel (${TARGET})…`);
 for (const [name, value, sensitive] of vars) {
-  run([...VERCEL, 'env', 'rm', name, TARGET, '--yes']); // replace an older value if there is one
-  let res = run([...VERCEL, 'env', 'add', name, TARGET, ...(sensitive ? ['--sensitive'] : [])], { input: value });
-  if (res.status !== 0 && sensitive) res = run([...VERCEL, 'env', 'add', name, TARGET], { input: value });
-  if (res.status !== 0) fail(`Could not save ${name}: ${(res.stderr || res.stdout || '').trim().split('\n').pop()}`);
+  // --force replaces an older value of the same variable; the value goes in on stdin, never as an argument.
+  const res = run(
+    [...VERCEL, 'env', 'add', name, '--environment', TARGET, '--force', sensitive ? '--sensitive' : '--no-sensitive'],
+    { input: value }
+  );
+  if (res.status !== 0) {
+    const out = `${res.stdout || ''}\n${res.stderr || ''}`;
+    const reason = out.match(/"message":\s*"([^"]+)"/)?.[1] || out.trim().split('\n').filter(Boolean).slice(-2).join(' ');
+    fail(`Could not save ${name}: ${reason}`);
+  }
   console.log(`  ✓ ${name}`);
 }
 
