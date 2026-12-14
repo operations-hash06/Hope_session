@@ -35,3 +35,8 @@ create index if not exists idx_hope_sessions_created on public.hope_sessions (cr
 -- Lock the table: no policies, so only the server (service-role key) can read or write.
 -- Client answers are sensitive; browsers never talk to this table directly.
 alter table public.hope_sessions enable row level security;
+
+-- Newer Supabase projects no longer grant the API roles access to new tables automatically.
+-- Give the server role what the app needs, and make sure the browser roles have nothing.
+grant select, insert, update, delete on table public.hope_sessions to service_role;
+revoke all on table public.hope_sessions from anon, authenticated;
