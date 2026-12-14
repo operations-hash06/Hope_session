@@ -18,8 +18,10 @@ const VERCEL = ['--yes', 'vercel@latest'];
 const SUPABASE = ['--yes', 'supabase@latest'];
 const TARGET = 'production';
 
+// Runs `npx <args>`. Windows needs a shell to start npx, so the command goes in as one string;
+// every argument here is a fixed word or the validated project ref, and secrets only travel on stdin.
 function run(args, { input } = {}) {
-  return spawnSync('npx', args, { cwd: ROOT, shell: true, input, encoding: 'utf8' });
+  return spawnSync(['npx', ...args].join(' '), { cwd: ROOT, shell: true, input, encoding: 'utf8' });
 }
 
 function fail(message) {
